@@ -1,5 +1,26 @@
+
+<script setup>
+defineProps({
+  task: {
+    type: Object,
+    required: true,
+  },
+});
+
+defineEmits(['toggle', 'remove', 'edit']);
+</script>
+
+
+
 <template>
   <div class="task-item" :class="{ done: task.done }">
+     <img
+      v-if="task.img_url"
+      :src="task.img_url"
+      class="task-thumbnail"
+      alt="Imagem da tarefa"
+    />
+    
     <label class="task-label">
       <input
         type="checkbox"
@@ -16,17 +37,6 @@
     </div>
   </div>
 </template>
-
-<script setup>
-defineProps({
-  task: {
-    type: Object,
-    required: true,
-  },
-});
-
-defineEmits(['toggle', 'remove', 'edit']);
-</script>
 
 <style scoped>
 .task-item {
