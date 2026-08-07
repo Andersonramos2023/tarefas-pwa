@@ -1,3 +1,83 @@
+
+      <script setup>
+      import { ref, watch } from 'vue'
+      import tasksApi from '../api/tasksApi.js'
+
+      const props = defineProps({
+        editingTask: {
+          type: Object,
+          default: null,
+        },
+      })
+
+      const emit = defineEmits(['add', 'update', 'cancel'])
+      const newTask = ref('')
+      const previewUrl = ref(null)
+      const imgAttachmentKey = ref(null)
+      const uploading = ref(false)
+      const isMobileDevice = ref(
+  /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+    navigator.userAgent,
+  ),
+);
+      watch(
+        () => props.editingTask,
+        (task) => {
+          newTask.value = task ? task.title : ''
+              if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+          previewUrl.value = null
+          imgAttachmentKey.value = null
+        },
+      )
+
+      async function handleImageChange(event) {
+        const file = event.target.files[0]
+        if (!file) return
+            if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+
+        previewUrl.value = URL.createObjectURL(file)
+        uploading.value = true
+        try {
+          const response = await tasksApi.uploadImage(file)
+          imgAttachmentKey.value = response.data.attachment_key
+        } catch (err) {
+          console.error('Erro ao fazer upload da imagem', err)
+          previewUrl.value = null
+          imgAttachmentKey.value = null
+        } finally {
+          uploading.value = false
+        }
+      }
+function handleSubmit() {
+  if (!newTask.value.trim()) return;
+
+  const payload = {
+    title: newTask.value.trim(),
+    imgAttachmentKey: imgAttachmentKey.value,
+  };
+
+  if (props.editingTask) {
+    emit('update', props.editingTask.id, payload);
+  } else {
+    emit('add', payload);
+  }
+
+  newTask.value = '';
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  previewUrl.value = null;
+  imgAttachmentKey.value = null;
+}
+      function handleCancel() {
+        newTask.value = ''
+            if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+
+        previewUrl.value = null
+        imgAttachmentKey.value = null
+        emit('cancel')
+      }
+      </script>
+
+
 <template>
   <form class="task-form" @submit.prevent="handleSubmit">
     <div class="task-row">
@@ -19,101 +99,48 @@
         Cancelar
       </button>
     </div>
+<div class="image-section">
+  <img
+    v-if="previewUrl || editingTask?.img_url"
+    :src="previewUrl || editingTask?.img_url"
+    class="image-preview"
+    alt="Imagem da tarefa"
+  />
+  <label class="image-label" :class="{ disabled: uploading }">
+    <span v-if="uploading" class="upload-status">Enviando...</span>
+    <span v-else>
+  {{ previewUrl || editingTask?.img_url
+    ? 'Trocar imagem'
+    : isMobileDevice
+      ? 'Fotografar'
+      : 'Adicionar imagem'
+  }}
+  </span>
+    <input
+      type="file"
+      accept="image/jpeg,image/png"
+      capture="environment"
+      class="image-input"
+      :disabled="uploading"
+      @change="handleImageChange"
+    />
+  </label>
+  <button
+    type="button"
+    class="task-button-secondary"
+    @click="showCameraCapture = !showCameraCapture"
+  >
+    {{ showCameraCapture ? 'Fechar câmera' : 'Abrir preview ao vivo' }}
+  </button>
 
-    <div v-if="editingTask" class="image-section">
-      <img
-        v-if="previewUrl || editingTask.img_url"
-        :src="previewUrl || editingTask.img_url"
-        class="image-preview"
-        alt="Imagem da tarefa"
-      />
-      <label class="image-label" :class="{ disabled: uploading }">
-        <span v-if="uploading" class="upload-status">Enviando...</span>
-        <span v-else>
-          {{ previewUrl || editingTask.img_url
-            ? 'Trocar imagem'
-            : 'Adicionar imagem'
-          }}
-        </span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png"
-          class="image-input"
-          :disabled="uploading"
-          @change="handleImageChange"
-        />
-      </label>
-    </div>
-  </form>
+  <CameraCapture
+    v-if="showCameraCapture"
+    @captured="handleCameraCapture"
+  />
+</div>  </form>
 </template>
 
-<script setup>
-import { ref, watch } from 'vue'
-import tasksApi from '../api/tasksApi.js'
 
-const props = defineProps({
-  editingTask: {
-    type: Object,
-    default: null,
-  },
-})
-
-const emit = defineEmits(['add', 'update', 'cancel'])
-const newTask = ref('')
-const previewUrl = ref(null)
-const imgAttachmentKey = ref(null)
-const uploading = ref(false)
-
-watch(
-  () => props.editingTask,
-  (task) => {
-    newTask.value = task ? task.title : ''
-    previewUrl.value = null
-    imgAttachmentKey.value = null
-  },
-)
-
-async function handleImageChange(event) {
-  const file = event.target.files[0]
-  if (!file) return
-  previewUrl.value = URL.createObjectURL(file)
-  uploading.value = true
-  try {
-    const response = await tasksApi.uploadImage(file)
-    imgAttachmentKey.value = response.data.attachment_key
-  } catch (err) {
-    console.error('Erro ao fazer upload da imagem', err)
-    previewUrl.value = null
-    imgAttachmentKey.value = null
-  } finally {
-    uploading.value = false
-  }
-}
-
-function handleSubmit() {
-  if (!newTask.value.trim()) return
-  if (props.editingTask) {
-    emit(
-      'update',
-      props.editingTask.id,
-      newTask.value.trim(),
-      imgAttachmentKey.value
-    )
-  } else {
-    emit( 'add', newTask.value.trim() )
-  }
-  newTask.value = ''
-  previewUrl.value = null
-  imgAttachmentKey.value = null
-}
-
-function handleCancel() {
-  newTask.value = ''
-  previewUrl.value = null
-  imgAttachmentKey.value = null
-  emit('cancel')
-}
-</script>
 
 <style scoped>
 .task-form {
@@ -194,6 +221,12 @@ function handleCancel() {
   flex-shrink: 0;
 }
 
+.image-help {
+  font-size: 0.75rem;
+  color: #999;
+  margin: 0;
+  flex-basis: 100%;
+}
 .image-label {
   display: inline-flex;
   align-items: center;
@@ -220,6 +253,7 @@ function handleCancel() {
 .image-input {
   display: none;
 }
+
 
 .upload-status {
   color: #888;
