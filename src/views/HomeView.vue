@@ -84,34 +84,4 @@ function handleRemove(id) {
 }
 </script>
 
-<style scoped>
-.section-title {
-  font-size: 1rem;
-  color: #666;
-  margin-bottom: 12px;
-  margin-top: 20px;
-}
 
-.empty-message {
-  text-align: center;
-  color: #999;
-  margin-top: 40px;
-  font-size: 0.95rem;
-}
-
-.error-message {
-  color: #c0392b;
-  background-color: #fdecea;
-  border: 1px solid #e74c3c;
-  border-radius: 6px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-  font-size: 0.9rem;
-}
-
-.loading-message {
-  color: #666;
-  font-size: 0.9rem;
-  padding: 8px 0;
-}
-</style>
