@@ -1,10 +1,3 @@
-<template>
-  <div
-    ref="mapElement"
-    class="task-location-map"
-    aria-label="Mapa da localização"
-  ></div>
-</template>
 
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -44,12 +37,10 @@ function renderLocation() {
 
   map.setView(point, 17)
 
-  // Remove marcador anterior
   if (marker) {
     marker.remove()
   }
 
-  // Remove círculo anterior
   if (accuracyCircle) {
     accuracyCircle.remove()
   }
@@ -125,6 +116,15 @@ onBeforeUnmount(() => {
   }
 })
 </script>
+
+<template>
+  <div
+    ref="mapElement"
+    class="task-location-map"
+    aria-label="Mapa da localização"
+  ></div>
+</template>
+
 
 <style scoped>
 .task-location-map {

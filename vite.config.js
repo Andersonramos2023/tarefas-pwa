@@ -8,11 +8,12 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   plugins: [
     vue(),
+
     VitePWA({
       registerType: 'autoUpdate',
-      strategies: 'injectManifest', // 
-      srcDir: 'src',                // 
-      filename: 'sw.js',            // 
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
 
       manifest: {
         name: 'Gerenciador de Tarefas',
@@ -24,6 +25,7 @@ export default defineConfig({
         scope: '/',
         start_url: '/',
         id: 'com.task-manager.app',
+
         icons: [
           {
             src: '/icons/icon-192x192.png',
@@ -43,13 +45,16 @@ export default defineConfig({
           },
         ],
       },
+
+      // PWA desativado durante o desenvolvimento
       devOptions: {
-        enabled: true,
-        type: 'module', // 
+        enabled: false,
       },
     }),
+
     vueDevTools(),
   ],
+
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

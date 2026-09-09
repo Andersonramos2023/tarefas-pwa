@@ -19,7 +19,6 @@ function handleLogout() {
     <nav>
       <router-link to="/">Início</router-link>
       <router-link to="/about">Sobre</router-link>
-      <router-link to="/register">Criar conta</router-link>
       <button
         v-if="authStore.isAuthenticated"
         class="logout-btn"
@@ -42,7 +41,7 @@ function handleLogout() {
  }
 
 .app-header h1 {
-  font-size: 1rem;
+  font-size: 1.2rem;
   color: #4a90d9;
 }
 

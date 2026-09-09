@@ -11,7 +11,9 @@ defineEmits(['toggle', 'remove', 'edit'])
 
 <template>
   <div class="task-item" :class="{ done: task.done }">
+    
     <div class="task-content">
+      
       <img
         v-if="task.img_url"
         :src="task.img_url"

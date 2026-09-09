@@ -1,15 +1,10 @@
 <script setup>
 import { ref, watch } from 'vue'
-
 import tasksApi from '../api/tasksApi.js'
 import geocodingApi from '../api/geocodingApi.js'
 import CameraCapture from './CameraCapture.vue'
 import TaskLocationMap from './TaskLocationMap.vue'
 import { useGeolocation } from '../composables/useGeolocation.js'
-
-// ======================================================
-// PROPS / EMITS
-// ======================================================
 
 const props = defineProps({
   editingTask: {
@@ -20,35 +15,16 @@ const props = defineProps({
 
 const emit = defineEmits(['add', 'update', 'cancel'])
 
-// ======================================================
-// TAREFA
-// ======================================================
-
 const newTask = ref('')
-
-// ======================================================
-// IMAGEM
-// ======================================================
 
 const previewUrl = ref(null)
 const imgAttachmentKey = ref(null)
 const uploading = ref(false)
 
-// ======================================================
-// CÂMERA
-// ======================================================
-
 const showCameraCapture = ref(false)
-
 const isMobileDevice = ref(
-  /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
-    navigator.userAgent,
-  ),
+  /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent),
 )
-
-// ======================================================
-// GEOLOCALIZAÇÃO
-// ======================================================
 
 const {
   location,
@@ -60,16 +36,11 @@ const {
   clearLocation,
 } = useGeolocation()
 
-// ======================================================
-// CARREGAR TAREFA PARA EDIÇÃO
-// ======================================================
-
 watch(
   () => props.editingTask,
   (task) => {
     newTask.value = task ? task.title : ''
 
-    // Limpa imagem anterior
     if (previewUrl.value) {
       URL.revokeObjectURL(previewUrl.value)
     }
@@ -78,7 +49,6 @@ watch(
     imgAttachmentKey.value = null
     showCameraCapture.value = false
 
-    // Carrega localização existente
     if (task) {
       setLocationFromTask(task)
     } else {
@@ -88,13 +58,8 @@ watch(
   { immediate: true },
 )
 
-// ======================================================
-// IMAGEM
-// ======================================================
-
 async function handleImageChange(event) {
   const file = event.target.files[0]
-
   if (!file) return
 
   if (previewUrl.value) {
@@ -106,11 +71,9 @@ async function handleImageChange(event) {
 
   try {
     const response = await tasksApi.uploadImage(file)
-
     imgAttachmentKey.value = response.data.attachment_key
   } catch (err) {
     console.error('Erro ao fazer upload da imagem', err)
-
     previewUrl.value = null
     imgAttachmentKey.value = null
   } finally {
@@ -118,108 +81,54 @@ async function handleImageChange(event) {
   }
 }
 
-// ======================================================
-// CÂMERA
-// ======================================================
-
 function handleCameraCapture(data) {
   previewUrl.value = data.previewUrl
   imgAttachmentKey.value = data.attachmentKey
   showCameraCapture.value = false
 }
 
-// ======================================================
-// GEOLOCALIZAÇÃO
-// ======================================================
-
 async function handleGetLocation() {
   const captured = await requestCurrentLocation()
 
-  // Se houve erro ou usuário negou
   if (!captured) return
 
   try {
-    const address = await geocodingApi.reverse(
-      captured.latitude,
-      captured.longitude,
-    )
+    const address = await geocodingApi.reverse(captured.latitude, captured.longitude)
 
     setLocationLabel(address?.label)
   } catch (error) {
     console.error('Erro ao buscar endereço:', error)
 
-    // A localização continua válida mesmo se o endereço falhar
-    locationError.value =
-      'Localização obtida, mas não foi possível identificar a rua.'
+    locationError.value = 'Localização obtida, mas não foi possível identificar a rua.'
   }
 }
-
-// ======================================================
-// REMOVER LOCALIZAÇÃO
-// ======================================================
 
 function handleRemoveLocation() {
   clearLocation()
 }
 
-// ======================================================
-// SALVAR TAREFA
-// ======================================================
-
 function handleSubmit() {
   if (!newTask.value.trim()) return
 
   const payload = {
-    // Tarefa
     title: newTask.value.trim(),
-
-    // Imagem
     imgAttachmentKey: imgAttachmentKey.value,
-
-    // ==================================================
-    // LOCALIZAÇÃO
-    // ==================================================
-
     latitude: location.value?.latitude ?? null,
-
     longitude: location.value?.longitude ?? null,
-
-    geolocation_accuracy:
-      location.value?.accuracy ?? null,
-
+    geolocation_accuracy: location.value?.accuracy ?? null,
     geolocation_timestamp: location.value?.timestamp
       ? new Date(location.value.timestamp).toISOString()
       : null,
-
-    location_label:
-      location.value?.label ?? null,
+    location_label: location.value?.label ?? null,
   }
 
   console.log('Payload enviado:', payload)
 
-  // ====================================================
-  // EDITAR
-  // ====================================================
-
   if (props.editingTask) {
-    emit(
-      'update',
-      props.editingTask.id,
-      payload,
-    )
-  }
-
-  // ====================================================
-  // CRIAR
-  // ====================================================
-
-  else {
+    emit('update', props.editingTask.id, payload)
+  } else {
     emit('add', payload)
   }
-
-  // ====================================================
-  // LIMPAR FORMULÁRIO
-  // ====================================================
 
   newTask.value = ''
 
@@ -230,13 +139,8 @@ function handleSubmit() {
   previewUrl.value = null
   imgAttachmentKey.value = null
   showCameraCapture.value = false
-
   clearLocation()
 }
-
-// ======================================================
-// CANCELAR
-// ======================================================
 
 function handleCancel() {
   newTask.value = ''
@@ -248,7 +152,6 @@ function handleCancel() {
   previewUrl.value = null
   imgAttachmentKey.value = null
   showCameraCapture.value = false
-
   clearLocation()
 
   emit('cancel')
@@ -256,49 +159,20 @@ function handleCancel() {
 </script>
 
 <template>
-  <form
-    class="task-form"
-    @submit.prevent="handleSubmit"
-  >
-
-    <!-- =================================================
-         TAREFA
-    ================================================== -->
-
+  <form class="task-form" @submit.prevent="handleSubmit">
     <div class="task-row">
+      <input v-model="newTask" type="text" placeholder="Nova tarefa..." class="task-input" />
 
-      <input
-        v-model="newTask"
-        type="text"
-        placeholder="Nova tarefa..."
-        class="task-input"
-      />
-
-      <button
-        type="submit"
-        class="task-button"
-        :disabled="uploading || loadingLocation"
-      >
+      <button type="submit" class="task-button" :disabled="uploading || loadingLocation">
         {{ editingTask ? 'Alterar' : 'Adicionar' }}
       </button>
 
-      <button
-        v-if="editingTask"
-        type="button"
-        class="task-button-cancel"
-        @click="handleCancel"
-      >
+      <button v-if="editingTask" type="button" class="task-button-cancel" @click="handleCancel">
         Cancelar
       </button>
-
     </div>
 
-    <!-- =================================================
-         IMAGEM
-    ================================================== -->
-
     <div class="image-section">
-
       <img
         v-if="previewUrl || editingTask?.img_url"
         :src="previewUrl || editingTask?.img_url"
@@ -306,17 +180,8 @@ function handleCancel() {
         alt="Imagem da tarefa"
       />
 
-      <label
-        class="image-label"
-        :class="{ disabled: uploading }"
-      >
-
-        <span
-          v-if="uploading"
-          class="upload-status"
-        >
-          Enviando...
-        </span>
+      <label class="image-label" :class="{ disabled: uploading }">
+        <span v-if="uploading" class="upload-status"> Enviando... </span>
 
         <span v-else>
           {{
@@ -336,12 +201,7 @@ function handleCancel() {
           :disabled="uploading"
           @change="handleImageChange"
         />
-
       </label>
-
-      <!-- =================================================
-           CÂMERA
-      ================================================== -->
 
       <button
         type="button"
@@ -349,81 +209,35 @@ function handleCancel() {
         :class="{ active: showCameraCapture }"
         @click="showCameraCapture = !showCameraCapture"
       >
-
         <span class="camera-icon">
           {{ showCameraCapture ? '×' : '◉' }}
         </span>
 
         <span>
-          {{
-            showCameraCapture
-              ? 'Fechar câmera'
-              : 'Preview ao vivo'
-          }}
+          {{ showCameraCapture ? 'Fechar câmera' : 'Preview ao vivo' }}
         </span>
-
       </button>
-
     </div>
 
-    <!-- =================================================
-         PREVIEW DA CÂMERA
-    ================================================== -->
-
-    <div
-      v-if="showCameraCapture"
-      class="camera-preview-container"
-    >
-
+    <div v-if="showCameraCapture" class="camera-preview-container">
       <div class="camera-header">
-
         <div>
           <strong>Preview da câmera</strong>
-
-          <span>
-            Visualização ao vivo
-          </span>
+          <span>Visualização ao vivo</span>
         </div>
 
-        <button
-          type="button"
-          class="camera-close"
-          @click="showCameraCapture = false"
-        >
-          ×
-        </button>
-
+        <button type="button" class="camera-close" @click="showCameraCapture = false">×</button>
       </div>
 
-      <CameraCapture
-        @captured="handleCameraCapture"
-      />
-
+      <CameraCapture @captured="handleCameraCapture" />
     </div>
 
-    <!-- =================================================
-         LOCALIZAÇÃO
-    ================================================== -->
-
     <div class="location-section">
-
       <div class="location-header">
-
         <div>
-
-          <strong>📍 Localização</strong>
-
-          <span>
-            Adicione a localização da tarefa
-          </span>
-
+          <strong> Localização</strong>
         </div>
-
       </div>
-
-      <!-- =================================================
-           BOTÃO CAPTURAR
-      ================================================== -->
 
       <button
         v-if="!location"
@@ -432,126 +246,53 @@ function handleCancel() {
         :disabled="loadingLocation"
         @click="handleGetLocation"
       >
-
         <span class="location-icon">
-          {{ loadingLocation ? '⏳' : '📍' }}
+          {{ loadingLocation ? '' : '' }}
         </span>
 
         <span>
-          {{
-            loadingLocation
-              ? 'Obtendo localização...'
-              : 'Adicionar localização'
-          }}
+          {{ loadingLocation ? 'Obtendo localização...' : 'Localização atual.' }}
         </span>
-
       </button>
 
-      <!-- =================================================
-           LOCALIZAÇÃO OBTIDA
-      ================================================== -->
-
-      <div
-        v-if="location"
-        class="location-result"
-      >
-
+      <div v-if="location" class="location-result">
         <div class="location-info">
+          <strong> Localização capturada </strong>
 
-          <strong>
-            📍 Localização capturada
-          </strong>
-
-          <!-- ENDEREÇO -->
-
-          <span
-            v-if="location.label"
-            class="location-address"
-          >
+          <span v-if="location.label" class="location-address">
             {{ location.label }}
           </span>
 
-          <span
-            v-else
-            class="location-address"
-          >
-            Endereço não identificado
-          </span>
-
-      
+          <span v-else class="location-address"> Endereço não identificado </span>
         </div>
 
-        <!-- =================================================
-             AÇÕES
-        ================================================== -->
-
         <div class="location-actions">
-
           <button
             type="button"
             class="location-refresh"
             :disabled="loadingLocation"
             @click="handleGetLocation"
           >
-
-            {{
-              loadingLocation
-                ? 'Atualizando...'
-                : 'Atualizar'
-            }}
-
+            {{ loadingLocation ? 'Atualizando...' : 'Atualizar' }}
           </button>
 
-          <button
-            type="button"
-            class="location-remove"
-            @click="handleRemoveLocation"
-          >
+          <button type="button" class="location-remove" @click="handleRemoveLocation">
             Remover localização
           </button>
-
         </div>
-
       </div>
 
-      <!-- =================================================
-           MAPA
-      ================================================== -->
+      <TaskLocationMap v-if="location" :location="location" />
 
-      <TaskLocationMap
-        v-if="location"
-        :location="location"
-      />
-
-      <!-- =================================================
-           ERRO
-      ================================================== -->
-
-      <div
-        v-if="locationError"
-        class="location-error"
-      >
-        ⚠️ {{ locationError }}
-      </div>
-
+      <div v-if="locationError" class="location-error">{{ locationError }}</div>
     </div>
-
   </form>
 </template>
 
 <style scoped>
-
-/* ======================================================
-   FORMULÁRIO
-====================================================== */
-
 .task-form {
   margin-bottom: 24px;
 }
-
-/* ======================================================
-   LINHA DA TAREFA
-====================================================== */
 
 .task-row {
   display: flex;
@@ -572,10 +313,6 @@ function handleCancel() {
 .task-input:focus {
   border-color: #4a90d9;
 }
-
-/* ======================================================
-   BOTÃO PRINCIPAL
-====================================================== */
 
 .task-button {
   padding: 12px 20px;
@@ -599,10 +336,6 @@ function handleCancel() {
   cursor: not-allowed;
 }
 
-/* ======================================================
-   CANCELAR
-====================================================== */
-
 .task-button-cancel {
   padding: 12px 16px;
   background-color: transparent;
@@ -618,10 +351,6 @@ function handleCancel() {
   border-color: #aaa;
   background: #f5f5f5;
 }
-
-/* ======================================================
-   IMAGEM
-====================================================== */
 
 .image-section {
   display: flex;
@@ -681,10 +410,6 @@ function handleCancel() {
   color: #888;
 }
 
-/* ======================================================
-   BOTÃO DA CÂMERA
-====================================================== */
-
 .camera-button {
   display: inline-flex;
   align-items: center;
@@ -729,10 +454,6 @@ function handleCancel() {
   font-size: 1.1rem;
   font-weight: 700;
 }
-
-/* ======================================================
-   ÁREA DA CÂMERA
-====================================================== */
 
 .camera-preview-container {
   width: 100%;
@@ -788,10 +509,6 @@ function handleCancel() {
   background: #4b5563;
 }
 
-/* ======================================================
-   LOCALIZAÇÃO
-====================================================== */
-
 .location-section {
   margin-top: 12px;
   padding: 14px;
@@ -819,10 +536,6 @@ function handleCancel() {
   color: #6b7280;
   font-size: 0.78rem;
 }
-
-/* ======================================================
-   BOTÃO LOCALIZAÇÃO
-====================================================== */
 
 .location-button {
   display: inline-flex;
@@ -854,10 +567,6 @@ function handleCancel() {
 .location-icon {
   font-size: 1rem;
 }
-
-/* ======================================================
-   RESULTADO DA LOCALIZAÇÃO
-====================================================== */
 
 .location-result {
   display: flex;
@@ -898,10 +607,6 @@ function handleCancel() {
   color: #6b7280;
   font-size: 0.75rem;
 }
-
-/* ======================================================
-   AÇÕES DA LOCALIZAÇÃO
-====================================================== */
 
 .location-actions {
   display: flex;
@@ -944,10 +649,6 @@ function handleCancel() {
   background: #fef2f2;
 }
 
-/* ======================================================
-   ERRO
-====================================================== */
-
 .location-error {
   margin-top: 8px;
   padding: 9px 10px;
@@ -959,12 +660,7 @@ function handleCancel() {
   line-height: 1.4;
 }
 
-/* ======================================================
-   MOBILE
-====================================================== */
-
 @media (max-width: 600px) {
-
   .task-row {
     flex-wrap: wrap;
   }
@@ -1006,6 +702,5 @@ function handleCancel() {
   .location-remove {
     flex: 1;
   }
-
 }
 </style>
