@@ -42,12 +42,13 @@ function handleLogout() {
  }
 
 .app-header h1 {
-  font-size: 1.4rem;
+  font-size: 1rem;
   color: #4a90d9;
 }
 
 nav {
   display: flex;
+  align-items: center;
   gap: 16px;
 }
 
@@ -82,13 +83,13 @@ nav a.router-link-active {
     transform 0.2s ease;
 }
 
-.task-logout:hover {
+.logout-btn:hover {
   background: #fee2e2;
   color: #b91c1c;
   transform: translateY(-1px);
 }
 
-.task-logout:active {
+.logout-btn:active {
   transform: translateY(0);
 }
 </style>
