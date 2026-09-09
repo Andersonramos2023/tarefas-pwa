@@ -46,50 +46,66 @@ export function useGeolocation() {
     if (location.value) location.value = { ...location.value, label: label || null }
   }
 
-  function requestCurrentLocation() {
-    if (!isSupported) {
-      locationError.value = 'Geolocalização não suportada neste dispositivo.'
-      return Promise.resolve(null)
-    }
-
-    loadingLocation.value = true
-    locationError.value = ''
-
-    return new Promise((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          permissionState.value = 'granted'
-          location.value = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-            timestamp: position.timestamp,
-            label: null,
-          }
-          loadingLocation.value = false
-          resolve(location.value)
-        },
-        (error) => {
-          if (error.code === error.PERMISSION_DENIED) {
-            permissionState.value = 'denied'
-            locationError.value = 'Permissão de localização negada.'
-          } else if (error.code === error.TIMEOUT) {
-            locationError.value = 'Tempo esgotado para obter localização.'
-          } else {
-            locationError.value = 'Não foi possível obter a localização agora.'
-          }
-          loadingLocation.value = false
-          resolve(null)
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 60000,
-        },
-      )
-    })
+ function requestCurrentLocation() {
+  if (!isSupported) {
+    locationError.value = 'Geolocalização não suportada neste dispositivo.'
+    return Promise.resolve(null)
   }
 
+  loadingLocation.value = true
+  locationError.value = ''
+
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        console.log('LOCALIZAÇÃO OBTIDA:', position)
+
+        permissionState.value = 'granted'
+
+        location.value = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: position.timestamp,
+          label: null,
+        }
+
+        loadingLocation.value = false
+        resolve(location.value)
+      },
+
+      (error) => {
+        console.error('ERRO DA GEOLOCALIZAÇÃO:', {
+          code: error.code,
+          message: error.message,
+        })
+
+        if (error.code === 1) {
+          permissionState.value = 'denied'
+          locationError.value = 'Permissão de localização negada.'
+        } else if (error.code === 2) {
+          locationError.value =
+            'Não foi possível determinar sua localização. Verifique se o GPS/localização do dispositivo está ativado.'
+        } else if (error.code === 3) {
+          locationError.value =
+            'Tempo esgotado para obter sua localização. Tente novamente.'
+        } else {
+          locationError.value =
+            'Não foi possível obter a localização agora.'
+        }
+
+        loadingLocation.value = false
+        resolve(null)
+      },
+
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000,
+      },
+    )
+  })
+}
   return {
     isSupported,
     permissionState,
